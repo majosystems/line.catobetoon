@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>受講予約</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  body { font-family: sans-serif; max-width: 420px; margin: 0 auto; padding: 20px; }
+  h1 { font-size: 18px; }
+  label { display: block; margin-top: 16px; font-size: 14px; color: #333; }
+  input, select { width: 100%; padding: 10px; margin-top: 6px; font-size: 16px;
+    box-sizing: border-box; border: 1px solid #ccc; border-radius: 6px; }
+  button { width: 100%; margin-top: 24px; padding: 12px; font-size: 16px;
+    background: #06c755; color: white; border: none; border-radius: 6px; }
+  button:disabled { background: #aaa; }
+  #status { margin-top: 16px; font-size: 14px; text-align: center; }
+</style>
+</head>
+<body>
+
+<h1>受講予約フォーム</h1>
+
+<form id="reservationForm">
+  <label>コース
+    <select id="course" required>
+      <option value="数学 個別指導">数学 個別指導</option>
+      <option value="英語 個別指導">英語 個別指導</option>
+      <option value="集団授業">集団授業</option>
+    </select>
+  </label>
+
+  <label>希望日
+    <input type="date" id="date" required>
+  </label>
+
+  <label>希望時間
+    <input type="time" id="time" required>
+  </label>
+
+  <button type="submit" id="submitBtn">予約する</button>
+</form>
+
+<div id="status"></div>
+
+<script>
+  // ★ 自分のLIFF IDに書き換えてください(LINE Developersコンソールで発行)
+  const LIFF_ID = 'YOUR_LIFF_ID';
+
+  // ★ GASをデプロイして発行されたウェブアプリのURLに書き換えてください
+  const GAS_ENDPOINT = 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec';
+
+  let profile = null;
+
+  async function init() {
+    await liff.init({ liffId: LIFF_ID });
+
+    if (!liff.isLoggedIn()) {
+      liff.login();
+      return;
+    }
+
+    profile = await liff.getProfile();
+  }
+
+  document.getElementById('reservationForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const submitBtn = document.getElementById('submitBtn');
+    const status = document.getElementById('status');
+    submitBtn.disabled = true;
+    status.textContent = '送信中...';
+
+    const data = {
+      studentName: profile ? profile.displayName : '不明',
+      lineUserId: profile ? profile.userId : '',
+      course: document.getElementById('course').value,
+      date: document.getElementById('date').value,
+      time: document.getElementById('time').value,
+    };
+
+    try {
+      await fetch(GAS_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' }, // GAS側の制約でtext/plainが安定
+        body: JSON.stringify(data),
+      });
+
+      status.textContent = '予約を受け付けました!';
+      setTimeout(() => liff.closeWindow(), 1500);
+
+    } catch (err) {
+      status.textContent = '送信に失敗しました。もう一度お試しください。';
+      submitBtn.disabled = false;
+    }
+  });
+
+  init();
+</script>
+
+</body>
+</html>
