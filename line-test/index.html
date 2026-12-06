@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>教室LINE | コードアドベンチャー砥部東温校</title>
+  <style>
+    :root { color-scheme: light; color: #142d24; background: #f4f8f5; font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { width: min(100% - 32px, 640px); margin: 24px auto 48px; }
+    header { padding: 26px 22px; background: #124a36; color: white; border-radius: 18px; }
+    header p { margin: 0 0 8px; font-size: .89rem; }
+    h1, h2, h3, p { line-height: 1.5; }
+    h1 { margin: 0; font-size: 1.6rem; }
+    h2 { margin: 0 0 12px; font-size: 1.18rem; }
+    h3 { margin: 16px 0 10px; font-size: 1.04rem; }
+    section { margin-top: 18px; border: 1px solid #d8e6dd; border-radius: 16px; padding: 20px; background: white; }
+    a { color: #13573d; }
+    .links { display: grid; gap: 8px; }
+    .links a { display: block; border-radius: 8px; padding: 11px 12px; background: #ecf5ee; }
+    .months { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    button, input, select, textarea { font: inherit; }
+    button { min-height: 44px; border: 1px solid #286951; background: #fff; color: #174935; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+    button.primary, button[aria-pressed="true"] { background: #176348; color: white; }
+    button:disabled { opacity: .65; cursor: default; }
+    label { display: grid; gap: 5px; margin: 12px 0; }
+    select, input, textarea { min-height: 44px; width: 100%; min-width: 0; padding: 8px; color: inherit; border: 1px solid #819c90; border-radius: 8px; background: white; }
+    ul { list-style: none; padding: 0; }
+    li { padding: 10px 0; border-block-start: 1px solid #e1eae4; }
+    li time { font-weight: 700; }
+    .hint { color: #466255; font-size: .91rem; }
+    .dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px; }
+    .dates label { margin: 0; }
+    .demo { padding: 10px; background: #fff1ce; border-radius: 8px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p>コードアドベンチャー砥部東温校</p>
+    <h1>教室LINE（検証用）</h1>
+  </header>
+  <p class="demo">検証用の画面です。架空データを使用します。</p>
+  <section aria-labelledby="public-title">
+    <h2 id="public-title">無料コンテンツ</h2>
+    <div class="links">
+      <a href="https://note.com/waninosukedayo" target="_blank" rel="noopener noreferrer">わにのすけのnote</a>
+      <a href="https://note.com/waninosukedayo/n/n0e4d0bf98bcd" target="_blank" rel="noopener noreferrer">無料で読む Excelのピボットテーブル</a>
+    </div>
+  </section>
+  <section aria-labelledby="members-title">
+    <h2 id="members-title">在籍生の保護者の方へ</h2>
+    <p id="access-status" class="hint" role="status">予定確認と欠席・振替連絡には、教室でLINEの会員連携が必要です。</p>
+    <button type="button" id="login" class="primary">LINEで会員機能を開く</button>
+    <details id="link-members" hidden>
+      <summary>教室から届いた招待コードを入力</summary>
+      <form id="link-form">
+        <label>招待コード<input id="invite-code" required maxlength="32" autocapitalize="off" spellcheck="false" autocomplete="off"></label>
+        <button type="submit" class="primary">会員連携する</button>
+        <p id="link-status" role="status"></p>
+      </form>
+    </details>
+    <div id="members" hidden>
+      <label>生徒<select id="student"></select></label>
+      <h3>授業予定</h3>
+      <div class="months" id="months" aria-label="表示する月"></div>
+      <p id="schedule-status" class="hint" role="status"></p>
+      <ul id="schedule"></ul>
+      <h3>欠席連絡・振替希望</h3>
+      <p class="hint">教室が内容を確認します。日程は教室からの連絡で確定します。</p>
+      <form id="request-form">
+        <label>連絡の種類
+          <select name="kind" id="kind">
+            <option value="absence">欠席連絡</option>
+            <option value="transfer">振替希望</option>
+          </select>
+        </label>
+        <label><span id="lesson-label">欠席する授業日</span><input type="date" name="lessonDate" id="lesson-date" required></label>
+        <div class="dates" id="preferred" hidden>
+          <label>希望日（任意）<input type="date" name="preferredDate" id="preferred-date"></label>
+          <label>希望時間（任意）<input type="time" name="preferredTime" id="preferred-time"></label>
+        </div>
+        <label>連絡事項（任意）<textarea name="memo" rows="3" maxlength="500"></textarea></label>
+        <button type="submit" id="send" class="primary">教室に送る</button>
+        <p id="request-status" role="status"></p>
+      </form>
+    </div>
+  </section>
+</main>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+  const LIFF_ID = '2013014471-OIepEVff';
+  const GAS_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyG8mN9BddtUn_JwAXmFmtewLdjVDnpiH2YvQaxwe-UeroJSEu1LoZo8ruFJVEIUFLi/exec';
+  const byId = id => document.getElementById(id);
+  const accessStatus = byId('access-status');
+  const login = byId('login');
+  const student = byId('student');
+  const months = byId('months');
+  const scheduleStatus = byId('schedule-status');
+  const list = byId('schedule');
+  const form = byId('request-form');
+  const kind = byId('kind');
+  const send = byId('send');
+  const requestStatus = byId('request-status');
+  const linkMembers = byId('link-members');
+  const linkForm = byId('link-form');
+  const linkStatus = byId('link-status');
+  const weekdays = '日月火水木金土';
+  let initPromise;
+  let activeMonth;
+  let scheduleVersion = 0;
+  let pending;
+
+  async function call(action, data = {}) {
+    const idToken = liff.getIDToken();
+    if (!idToken) throw new Error('LINEでログインし直してください。');
+    const response = await fetch(GAS_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({ action, idToken, ...data }),
+      credentials: 'omit'
+    });
+    if (!response.ok) throw new Error('教室のシステムに接続できませんでした。');
+    const result = await response.json();
+    if (result.error) throw new Error(result.error);
+    return result;
+  }
+
+  async function openMembers(allowLogin) {
+    login.disabled = true;
+    try {
+      if (LIFF_ID === 'YOUR_LIFF_ID' || GAS_ENDPOINT.includes('YOUR_DEPLOYMENT_ID')) {
+        accessStatus.textContent = '会員機能は準備中です。';
+        return;
+      }
+      initPromise ||= liff.init({ liffId: LIFF_ID });
+      await initPromise;
+      if (!liff.isLoggedIn()) {
+        if (allowLogin) liff.login();
+        return;
+      }
+      accessStatus.textContent = '会員情報を確認しています。';
+      const { members } = await call('members');
+      await renderMembers(members);
+    } catch (error) {
+      initPromise = undefined;
+      accessStatus.textContent = error.message || '会員機能を開けませんでした。';
+    } finally {
+      login.disabled = false;
+    }
+  }
+
+  async function renderMembers(members) {
+    login.hidden = true;
+    linkMembers.hidden = false;
+    if (!members.length) {
+      accessStatus.textContent = '在籍生の保護者の方は、教室から届いた招待コードで会員連携できます。';
+      linkMembers.open = true;
+      return;
+    }
+    const previousStudent = student.value;
+    student.replaceChildren(...members.map(member => new Option(member.name, member.id)));
+    if (members.some(member => member.id === previousStudent)) student.value = previousStudent;
+    accessStatus.textContent = '';
+    byId('members').hidden = false;
+    if (!activeMonth) showMonths();
+    await showSchedule();
+  }
+
+  linkForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = linkForm.querySelector('button');
+    if (button.disabled) return;
+    button.disabled = true;
+    linkStatus.textContent = '会員連携を確認しています。';
+    try {
+      const { members } = await call('link', { code: byId('invite-code').value });
+      if (!members.length) throw new Error('会員連携を確認できませんでした。教室へご連絡ください。');
+      linkForm.reset();
+      linkStatus.textContent = '会員連携が完了しました。';
+      await renderMembers(members);
+    } catch (error) {
+      linkStatus.textContent = error.message || '会員連携を確認できませんでした。';
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  function showMonths() {
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit' })
+      .format(new Date());
+    const [year, month] = today.split('-').map(Number);
+    months.replaceChildren();
+    for (let offset = 0; offset < 3; offset++) {
+      const date = new Date(Date.UTC(year, month - 1 + offset, 1));
+      const key = date.toISOString().slice(0, 7);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.month = key;
+      button.textContent = date.getUTCFullYear() + '年' + (date.getUTCMonth() + 1) + '月';
+      button.addEventListener('click', () => {
+        activeMonth = key;
+        showSchedule();
+      });
+      months.append(button);
+    }
+    activeMonth = months.firstElementChild.dataset.month;
+  }
+
+  async function showSchedule() {
+    const version = ++scheduleVersion;
+    for (const button of months.children) button.setAttribute('aria-pressed', button.dataset.month === activeMonth);
+    list.replaceChildren();
+    scheduleStatus.textContent = '最新の授業予定を取得しています。';
+    try {
+      const { sessions } = await call('schedule', { studentId: student.value, month: activeMonth });
+      if (version !== scheduleVersion) return;
+      scheduleStatus.textContent = sessions.length ? '' : 'この月に表示できる登録予定はありません。';
+      for (const session of sessions) {
+        const date = new Date(session.date + 'T00:00:00Z');
+        const item = document.createElement('li');
+        const label = document.createElement('time');
+        label.dateTime = session.date;
+        label.textContent = (date.getUTCMonth() + 1) + '/' + date.getUTCDate() + '（' + weekdays[date.getUTCDay()] + '）';
+        const slots = session.slots > 1 ? '（' + session.slots + 'コマ）' : '';
+        item.append(label, '　' + session.start + '〜' + session.end + slots + '　' + session.status);
+        list.append(item);
+      }
+    } catch (error) {
+      if (version === scheduleVersion) {
+        scheduleStatus.textContent = '予定を確認できませんでした。月のボタンを押して再試行してください。' +
+          (error.message ? ' ' + error.message : '');
+      }
+    }
+  }
+
+  function setRequestFields() {
+    const transfer = kind.value === 'transfer';
+    byId('preferred').hidden = !transfer;
+    byId('lesson-date').required = !transfer;
+    byId('lesson-label').textContent = transfer ? '振替元の授業日（任意）' : '欠席する授業日';
+    byId('preferred-date').required = transfer && Boolean(byId('preferred-time').value);
+  }
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (send.disabled) return;
+    const data = Object.fromEntries(new FormData(form));
+    data.studentId = student.value;
+    if (data.kind === 'absence') {
+      data.preferredDate = '';
+      data.preferredTime = '';
+    }
+    const key = JSON.stringify(data);
+    if (key !== pending?.key) pending = { key, id: crypto.randomUUID() };
+    const fields = Array.from(form.elements);
+    for (const field of [...fields, student]) field.disabled = true;
+    requestStatus.textContent = '送信中です。';
+    try {
+      const result = await call('request', { ...data, requestId: pending.id });
+      if (result.requestId !== pending.id) throw new Error('受付番号を確認できませんでした。');
+      requestStatus.textContent = '教室への連絡を受け付けました。';
+      form.reset();
+      pending = undefined;
+      setRequestFields();
+    } catch (error) {
+      requestStatus.textContent = '受付を確認できませんでした。内容を変えずに再送できます。 ' + (error.message || '');
+    } finally {
+      for (const field of [...fields, student]) field.disabled = false;
+    }
+  });
+
+  login.addEventListener('click', () => openMembers(true));
+  student.addEventListener('change', () => {
+    form.reset();
+    setRequestFields();
+    requestStatus.textContent = '';
+    showSchedule();
+  });
+  kind.addEventListener('change', setRequestFields);
+  byId('preferred-time').addEventListener('change', setRequestFields);
+  openMembers(false);
+</script>
+</body>
+</html>
